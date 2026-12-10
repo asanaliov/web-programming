@@ -21,7 +21,7 @@ public class PlayerServiceImpl implements PlayerService {
     }
 
     @Override
-    public Player findByPlayerId(String playerId) {
+    public Player findByPlayerId(Long playerId) {
         return playerRepository.findByPlayerId(playerId).orElseThrow(IllegalArgumentException::new);
     }
 }

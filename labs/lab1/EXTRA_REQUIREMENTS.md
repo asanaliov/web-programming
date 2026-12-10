@@ -1,109 +1,126 @@
-# Lab 2 – guide for extra requirements
+# Lab 3 – guide for extra requirements
 
 Every change goes through the same layers. Work bottom-up and compile after each step:
 
 ```
-model → DataHolder → repository → service → controller → template
+entity → repository → service → controller → template
 ```
 
-| Requirement sounds like...              | Section |
-|-----------------------------------------|---------|
-| "add attribute X to team/league"        | 1       |
-| "filter / search / sort teams"          | 2       |
-| "don't allow X" / "show error when X"   | 3       |
-| "remove player from team"               | 4       |
-| "CRUD for leagues" / new entity         | 5       |
-| "page that shows league and its teams"  | 6       |
-| "show count / total / extra info"       | 7       |
-| something breaks                        | 8       |
+| Requirement sounds like...                   | Section |
+|----------------------------------------------|---------|
+| "add attribute X to team/player"             | 1       |
+| "search / filter / sort"                     | 2       |
+| "don't allow X" / "show error when X"        | 3       |
+| "remove player from team"                    | 4       |
+| "transfer player to another team"            | 5       |
+| "show only players without a team"           | 6       |
+| "page that shows league and its teams"       | 7       |
+| "add / edit / delete leagues"                | 8       |
+| "add a new entity" (coach, stadium, sponsor) | 9       |
+| something breaks                             | 10      |
+| questions they may ask                       | 11      |
+| likes, player form, captain, games, pages, dates | 12 |
+
+**Three rules to remember**
+
+1. The relationship is saved through the side that has the column: `player.setTeam(...)`. Changing only `team.getPlayers()` saves nothing.
+2. A repository method needs no implementation. Spring writes the query from the method name.
+3. `DataHolder` skips tables that already have rows, so new starting data doesn't show up in Postgres. To start over, stop the app, run this in the IntelliJ database console, and start it again (**deletes all data**):
+   ```sql
+   drop table player, team, league;
+   ```
 
 ---
 
-## 1. Add a field (example: `Integer foundedYear` on `Team`)
+## 1. Add a field (example: `foundedYear` on `Team`)
 
-1. **`Team.java`**: add the field **at the end**. `@AllArgsConstructor` takes the fields in declaration order, so add it to the custom (random id) constructor too.
+1. **`Team.java`**: Hibernate adds the column by itself (`ddl-auto=update`).
    ```java
    private Integer foundedYear;
    ```
-2. **`DataHolder.java`**: pass a value in every `new Team(...)`.
-3. **`TeamService` + `TeamServiceImpl`**: add the param to `create` and `update`, set it, and validate it if needed:
+   Use `Integer`, **not `int`**. `int` makes the column `not null`, Postgres refuses to add it because the existing teams have no value, and the app breaks.
+2. **`TeamService` + `TeamServiceImpl`**: add the parameter to `create` and `update`, and set it.
    ```java
-   if (foundedYear == null || foundedYear < 1800) {
-       throw new IllegalArgumentException("Invalid founded year");
-   }
+   Team team = new Team(name, city, new ArrayList<>(), league);
+   team.setFoundedYear(foundedYear);
+   return teamRepository.save(team);
    ```
-4. **`TeamController`**: add it to `saveTeam` and `editTeam` and pass it on.
+3. **`TeamController`**: add it to `saveTeam` and `editTeam`, and pass it on.
    ```java
    @RequestParam(required = false) Integer foundedYear
    ```
-   With `required = false` an empty input gives `null`, so the **service** shows a nice error. With the default `required = true` an empty input is a **400 Bad Request**.
-5. **`team-form.html`**: the `name` must match the `@RequestParam` name exactly.
+4. **`team-form.html`**: `name` must match the `@RequestParam` name.
    ```html
    <label for="foundedYear">Founded year</label>
    <input type="number" id="foundedYear" name="foundedYear" th:value="${team?.foundedYear}">
    ```
-6. **`listTeams.html`**: add a `<th>Founded</th>` and `<td th:text="${t.foundedYear}"></td>`.
+5. **`listTeams.html`**: add `<th>Founded</th>` and `<td th:text="${t.foundedYear}"></td>`.
 
 ---
 
-## 2. Filter / search / sort teams
+## 2. Search / filter / sort
 
-**Service** (`TeamService` + `TeamServiceImpl`):
+Pick the method name and put it in the repository:
+
+| Need                        | Repository method |
+|-----------------------------|-------------------|
+| name contains text          | `List<Team> findAllByNameContainingIgnoreCase(String text);` |
+| teams in a league           | `List<Team> findAllByLeague_Id(Long leagueId);` (already there) |
+| league **and** name         | `List<Team> findAllByLeague_IdAndNameContainingIgnoreCase(Long leagueId, String text);` |
+| greater than                | `List<Team> findAllByFoundedYearGreaterThan(Integer year);` |
+| sorted A → Z                | `List<Team> findAllByOrderByNameAsc();` |
+| players by position         | `List<Player> findAllByPosition(String position);` |
+| count players in a team     | `long countByTeam_Id(Long teamId);` |
+| does it exist               | `boolean existsByNameIgnoreCase(String name);` |
+
+If the name gets too long or can't express it, write the query. It uses class and field names, not table names:
 ```java
-@Override
-public List<Team> findByLeague(Long leagueId) {
-    return teamRepository.findAll().stream()
-            .filter(t -> t.getLeague().getId().equals(leagueId))
-            .toList();
-}
+@Query("select t from Team t order by size(t.players) desc")
+List<Team> findAllByMostPlayers();
+```
 
+Methods in `TeamRepository` that return teams **for a servlet** also need this line above them:
+```java
+@EntityGraph(attributePaths = {"players", "league"})
+```
+
+### Full example: search by name
+
+**`TeamService` + `TeamServiceImpl`**
+```java
 @Override
 public List<Team> searchByName(String text) {
-    return teamRepository.findAll().stream()
-            .filter(t -> t.getName().toLowerCase().contains(text.toLowerCase()))
-            .toList();
+    return teamRepository.findAllByNameContainingIgnoreCase(text);
 }
 ```
 
-**Controller**: extend `getTeamsPage`:
+**`TeamController.getTeamsPage`**: add `@RequestParam(required = false) String search`, then:
 ```java
-@GetMapping("/teams")
-public String getTeamsPage(@RequestParam(required = false) String errorMessage,
-                           @RequestParam(required = false) Long leagueId,
-                           Model model) {
-    List<Team> teams = leagueId == null ? teamService.listTeams() : teamService.findByLeague(leagueId);
-    model.addAttribute("teams", teams);
-    model.addAttribute("leagues", leagueService.listLeagues());
-    model.addAttribute("selectedLeagueId", leagueId);
-    model.addAttribute("errorMessage", errorMessage);
-    return "listTeams";
+List<Team> teams;
+if (leagueId != null) {
+    teams = teamService.findAllByLeague(leagueId);
+} else if (search != null && !search.isBlank()) {
+    teams = teamService.searchByName(search);
+} else {
+    teams = teamService.listTeams();
 }
+model.addAttribute("search", search);
 ```
 
-**Template** (`listTeams.html`): a GET form, so the filter ends up in the URL (`/teams?leagueId=2`):
+**`listTeams.html`**: next to the league filter
 ```html
-<form action="/teams" method="GET">
-    <select name="leagueId">
-        <option value="">All leagues</option>
-        <option th:each="l : ${leagues}" th:value="${l.id}" th:text="${l.name}"
-                th:selected="${l.id == selectedLeagueId}"></option>
-    </select>
-    <input type="submit" value="Filter">
+<form class="filter" action="/teams" method="GET">
+    <label for="search">Name:</label>
+    <input type="text" id="search" name="search" th:value="${search}">
+    <input type="submit" value="Search">
 </form>
-```
-`value=""` becomes `null` in the controller, which means "show all".
-
-**Sorting**: add to the stream before `.toList()`:
-```java
-.sorted(Comparator.comparing(Team::getName))                                   // A → Z
-.sorted(Comparator.comparingInt((Team t) -> t.getPlayers().size()).reversed()) // most players first
 ```
 
 ---
 
 ## 3. Business rule ("don't allow X")
 
-Throw an `IllegalArgumentException` with a message **in the service**. The controllers already catch it and redirect with `errorMessage`, so nothing else changes.
+Throw an `IllegalArgumentException` **in the service**. The controllers for adding and editing already catch it and show the message.
 
 ```java
 // max 5 players per team (in addPlayerToTeam)
@@ -112,17 +129,17 @@ if (team.getPlayers().size() >= 5) {
 }
 
 // unique team name (in create)
-if (teamRepository.findAll().stream().anyMatch(t -> t.getName().equalsIgnoreCase(name))) {
+if (teamRepository.existsByNameIgnoreCase(name)) {
     throw new IllegalArgumentException("Team " + name + " already exists");
 }
 
-// unique team name (in update) – skip the team being edited
-if (teamRepository.findAll().stream().anyMatch(t -> !t.getId().equals(id) && t.getName().equalsIgnoreCase(name))) {
+// unique team name (in update), ignoring the team being edited
+if (teamRepository.existsByNameIgnoreCaseAndIdNot(name, id)) {
     throw new IllegalArgumentException("Team " + name + " already exists");
 }
 ```
 
-If the rule is on a method whose controller **doesn't** catch yet (e.g. `deleteTeam`), wrap it the same way as `saveTeam`:
+`deleteTeam` in `TeamController` doesn't catch anything yet. If the rule is about deleting, wrap it:
 ```java
 try {
     teamService.deleteById(id);
@@ -136,72 +153,118 @@ try {
 
 ## 4. Remove a player from a team
 
-**Service**:
+**`TeamService` + `TeamServiceImpl`**
 ```java
 @Override
-public Team removePlayerFromTeam(Long teamId, String playerId) {
-    Team team = findById(teamId);
-    team.getPlayers().removeIf(p -> p.getPlayerId().equals(playerId));
-    return teamRepository.save(team);
+@Transactional
+public void removePlayerFromTeam(Long teamId, Long playerId) {
+    Player player = playerRepository.findByPlayerId(playerId)
+            .orElseThrow(() -> new IllegalArgumentException("Player not found"));
+    if (player.getTeam() == null || !player.getTeam().getId().equals(teamId)) {
+        throw new IllegalArgumentException("Player is not in this team");
+    }
+    player.setTeam(null);
+    playerRepository.save(player);
 }
 ```
 
-**Controller** (`TeamDetailsController`):
+**`TeamDetailsController`**
 ```java
 @PostMapping("/teamDetails/remove")
-public String removePlayer(@RequestParam Long teamId, @RequestParam String playerId) {
+public String removePlayer(@RequestParam Long teamId, @RequestParam Long playerId) {
     teamService.removePlayerFromTeam(teamId, playerId);
     return "redirect:/teamDetails?teamId=" + teamId;
 }
 ```
 
-**Template** (`teamDetails.html`): the `<li>` now has content inside, so swap its `th:text` for a `<span>`:
+**`teamDetails.html`**: at the end of the `<li>`
 ```html
-<li th:each="p : ${team.players}">
-    <span th:text="${p.firstName} + ' ' + ${p.lastName} + ' (#' + ${p.jerseyNumber} + ')'"></span>
-    <form style="display: inline" action="/teamDetails/remove" method="POST">
-        <input type="hidden" name="teamId" th:value="${team.id}">
-        <input type="hidden" name="playerId" th:value="${p.playerId}">
-        <input type="submit" value="Remove">
-    </form>
-</li>
+<form th:action="@{/teamDetails/remove}" method="POST">
+    <input type="hidden" name="teamId" th:value="${team.id}">
+    <input type="hidden" name="playerId" th:value="${p.playerId}">
+    <input class="delete" type="submit" value="Remove">
+</form>
 ```
 
 ---
 
-## 5. CRUD for another entity (example: leagues)
+## 5. Transfer a player to another team
 
-Copy the Team pattern 1:1 and rename. Checklist:
-
-- [ ] `League.java`: constructor without id: `this.id = (long) (Math.random() * 1000);`
-- [ ] `LeagueRepository` + impl: add `save` and `deleteById` (copy from `InMemoryTeamRepository`)
-- [ ] `LeagueService` + impl: `findById`, `create`, `update`, `deleteById`, all with validation
-- [ ] `LeagueController`: same 6 methods as `TeamController`
-
-  | Method | Path                          | Returns                 |
-  |--------|-------------------------------|-------------------------|
-  | GET    | `/leagues`                    | `listLeagues`           |
-  | GET    | `/leagues/league-form`        | `league-form`           |
-  | GET    | `/leagues/league-form/{id}`   | `league-form`           |
-  | POST   | `/leagues/add`                | `redirect:/leagues`     |
-  | POST   | `/leagues/edit/{id}`          | `redirect:/leagues`     |
-  | POST   | `/leagues/delete/{id}`        | `redirect:/leagues`     |
-- [ ] templates: copy `listTeams.html` → `listLeagues.html`, `team-form.html` → `league-form.html`
-- [ ] link to `/leagues` from `listTeams.html`
-
-**Deleting a league that has teams** leaves those teams pointing at a league that no longer exists. Usually you refuse instead (inject `TeamRepository` into `LeagueServiceImpl`, then use the `try/catch` from section 3 in the controller):
+**`TeamService` + `TeamServiceImpl`**
 ```java
-if (teamRepository.findAll().stream().anyMatch(t -> t.getLeague().getId().equals(id))) {
-    throw new IllegalArgumentException("League has teams and cannot be deleted");
+@Override
+@Transactional
+public void transferPlayer(Long playerId, Long newTeamId) {
+    Player player = playerRepository.findByPlayerId(playerId)
+            .orElseThrow(() -> new IllegalArgumentException("Player not found"));
+    Team newTeam = findById(newTeamId);
+    if (newTeam.equals(player.getTeam())) {
+        throw new IllegalArgumentException("Player already plays for " + newTeam.getName());
+    }
+    if (newTeam.getPlayers().stream().anyMatch(p -> p.getJerseyNumber() == player.getJerseyNumber())) {
+        throw new IllegalArgumentException("Jersey number " + player.getJerseyNumber() + " is already taken in this team");
+    }
+    player.setTeam(newTeam);
+    playerRepository.save(player);
 }
 ```
 
-**Editing a league** updates it on every team automatically, because teams hold a reference to the same `League` object.
+**`TeamDetailsController`**: also add `model.addAttribute("teams", teamService.listTeams());` to `getTeamDetailsPage`.
+```java
+@PostMapping("/teamDetails/transfer")
+public String transferPlayer(@RequestParam Long playerId, @RequestParam Long newTeamId) {
+    try {
+        teamService.transferPlayer(playerId, newTeamId);
+        return "redirect:/teamDetails?teamId=" + newTeamId;
+    } catch (IllegalArgumentException e) {
+        return "redirect:/teams?errorMessage=" + URLEncoder.encode(e.getMessage(), StandardCharsets.UTF_8);
+    }
+}
+```
+
+**`teamDetails.html`**: at the end of the `<li>`
+```html
+<form th:action="@{/teamDetails/transfer}" method="POST">
+    <input type="hidden" name="playerId" th:value="${p.playerId}">
+    <select name="newTeamId">
+        <option th:each="t : ${teams}" th:unless="${t.id == team.id}"
+                th:value="${t.id}" th:text="${t.name}"></option>
+    </select>
+    <input type="submit" value="Transfer">
+</form>
+```
 
 ---
 
-## 6. Details page (example: league + its teams)
+## 6. Show only players without a team
 
+```java
+// PlayerRepository
+List<Player> findAllByTeamIsNull();
+
+// PlayerService + PlayerServiceImpl
+@Override
+public List<Player> listFreePlayers() {
+    return playerRepository.findAllByTeamIsNull();
+}
+```
+In `PlayerController`, use `playerService.listFreePlayers()` instead of `listPlayers()`.
+
+Only do this if they ask. The lab wants the message `Player already plays for ...`, and you can't trigger it from the page when those players are hidden.
+
+---
+
+## 7. League page with its teams
+
+`League` already has the `teams` list, so no new query is needed. `LeagueService` needs `findById`:
+```java
+@Override
+public League findById(Long id) {
+    return leagueRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("League not found"));
+}
+```
+
+**New `LeagueController`**
 ```java
 @GetMapping("/leagues/{id}")
 public String getLeagueDetails(@PathVariable Long id, Model model) {
@@ -209,50 +272,229 @@ public String getLeagueDetails(@PathVariable Long id, Model model) {
     try {
         league = leagueService.findById(id);
     } catch (IllegalArgumentException e) {
-        return "redirect:/leagues?errorMessage=LeagueNotFound";
+        return "redirect:/teams?errorMessage=LeagueNotFound";
     }
     model.addAttribute("league", league);
-    model.addAttribute("teams", teamService.findByLeague(id));
     return "leagueDetails";
 }
 ```
-`/leagues/league-form` and `/leagues/{id}` don't clash, because Spring prefers the literal path.
 
-Link to it: `<a th:href="@{/leagues/{id}(id=${l.id})}" th:text="${l.name}"></a>`
+**New `leagueDetails.html`**: copy `teamDetails.html` and replace what's inside `<header>` and `<main>`
+```html
+<h1 th:text="${league.name}"></h1>
 
----
-
-## 7. Show extra info (Thymeleaf cheat sheet)
-
-| Need                       | Code |
-|----------------------------|------|
-| show only if               | `th:if="${x != null}"` / `th:unless="${...}"` |
-| empty list                 | `${#lists.isEmpty(team.players)}` |
-| count                      | `${team.players.size()}` |
-| null-safe + default        | `${t.league?.name ?: 'No league'}` |
-| link with query param      | `th:href="@{/players(teamId=${t.id})}"` |
-| link with path variable    | `th:href="@{/teams/team-form/{id}(id=${t.id})}"` |
-| preselect option           | `th:selected="${team?.league?.id == l.id}"` |
-| add or edit in one form    | `th:action="${team} ? @{/teams/edit/{id}(id=${team.id})} : @{/teams/add}"` |
-
-Totals and other computed values go **in the controller (or service)**, not the template:
-```java
-model.addAttribute("totalPlayers",
-        teamService.listTeams().stream().mapToInt(t -> t.getPlayers().size()).sum());
+<h2>Teams in this league:</h2>
+<ul>
+    <li th:each="t : ${league.teams}" th:text="${t.name}"></li>
+</ul>
+<p th:if="${#lists.isEmpty(league.teams)}">No teams yet</p>
 ```
 
+Link to it from `listTeams.html`: `<a th:href="@{/leagues/{id}(id=${t.league.id})}" th:text="${t.league.name}"></a>`
+
 ---
 
-## 8. Something breaks
+## 8. Add / edit / delete leagues
 
-| You see                                         | Usual cause |
-|-------------------------------------------------|-------------|
-| **400 Bad Request**                             | required `@RequestParam` missing/empty, input `name` ≠ param name, or text sent to a `Long` |
-| **405 Method Not Allowed**                      | form `method="GET"` but controller has `@PostMapping` (or the reverse) |
-| **500 "template might not exist"**              | return value ≠ file name in `templates/` (no `.html`, no leading `/`) |
-| **500 SpelEvaluationException ... null**        | template reads a field of something not in the model. Add it, or use `?.` |
-| app won't start: **Ambiguous mapping**          | two methods with the same path + HTTP method |
-| app won't start: **No qualifying bean**         | missing `@Service` / `@Repository` on an impl class |
-| `DataHolder` doesn't compile after a new field  | `@AllArgsConstructor` param order = field order |
-| request lands on the old servlet                | servlet still on the same path as the controller |
-| refresh re-submits the form                     | POST method returns a view instead of `redirect:` |
+Copy the Team pattern and rename. `save` and `deleteById` already come from `JpaRepository`.
+
+**`LeagueService` + `LeagueServiceImpl`** (plus `findById` from section 7)
+```java
+@Override
+public League create(String name, String country, String description) {
+    validate(name);
+    return leagueRepository.save(new League(name, country, description));
+}
+
+@Override
+public League update(Long id, String name, String country, String description) {
+    validate(name);
+    League league = findById(id);
+    league.setName(name);
+    league.setCountry(country);
+    league.setDescription(description);
+    return leagueRepository.save(league);
+}
+
+@Override
+public void deleteById(Long id) {
+    if (teamRepository.existsByLeague_Id(id)) {
+        throw new IllegalArgumentException("League has teams and cannot be deleted");
+    }
+    leagueRepository.deleteById(id);
+}
+
+private void validate(String name) {
+    if (name == null || name.isBlank()) {
+        throw new IllegalArgumentException("Name must not be empty");
+    }
+}
+```
+Inject `TeamRepository` into `LeagueServiceImpl`, and add `boolean existsByLeague_Id(Long leagueId);` to it. Without that check, the database refuses to delete a league that has teams and you get a 500.
+
+**`LeagueController`**: the same methods as `TeamController`, with the same `try/catch`
+
+| Method | Path                        | Returns             |
+|--------|-----------------------------|---------------------|
+| GET    | `/leagues`                  | `listLeagues`       |
+| GET    | `/leagues/league-form`      | `league-form`       |
+| GET    | `/leagues/league-form/{id}` | `league-form`       |
+| POST   | `/leagues/add`              | `redirect:/leagues` |
+| POST   | `/leagues/edit/{id}`        | `redirect:/leagues` |
+| POST   | `/leagues/delete/{id}`      | `redirect:/leagues` |
+
+**Templates**: copy `listTeams.html` → `listLeagues.html` and `team-form.html` → `league-form.html`.
+
+---
+
+## 9. New entity (example: `Coach`, one per team)
+
+**`model/Coach.java`**
+```java
+@Data
+@NoArgsConstructor
+@Entity
+public class Coach {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    private String name;
+    @OneToOne
+    private Team team;
+
+    public Coach(String name, Team team) {
+        this.name = name;
+        this.team = team;
+    }
+}
+```
+
+**`repository/CoachRepository.java`**
+```java
+public interface CoachRepository extends JpaRepository<Coach, Long> {
+    Optional<Coach> findByTeam_Id(Long teamId);
+}
+```
+
+**`TeamServiceImpl.deleteById`**: free the coach before `teamRepository.delete(team)`, the same way the players are freed. Otherwise the database refuses to delete the team.
+```java
+coachRepository.findByTeam_Id(id).ifPresent(coach -> coach.setTeam(null));
+```
+
+Then add a service, controller and template like in section 8.
+
+**Which annotation?** Read it from the class you're in: "many **players** to one **team**".
+
+| Sentence                                        | Annotation    | Where |
+|-------------------------------------------------|---------------|-------|
+| a player has one team, a team has many players  | `@ManyToOne`  | on `Player.team` |
+| the other side of that                          | `@OneToMany(mappedBy = "team")` | on `Team.players` |
+| a coach has one team, a team has one coach      | `@OneToOne`   | on `Coach.team` |
+| a sponsor has many teams, a team has many sponsors | `@ManyToMany` | on one side, the other gets `mappedBy` |
+
+If both classes point to each other, put `@ToString.Exclude` and `@EqualsAndHashCode.Exclude` on one side.
+
+---
+
+## 10. Something breaks
+
+| You see                                              | Usual cause |
+|------------------------------------------------------|-------------|
+| **Connection to localhost:5432 refused**             | Postgres isn't running: `sudo systemctl start postgresql` |
+| **password authentication failed**                   | wrong password in `application-prod.properties` |
+| **LazyInitializationException**                      | a list is read after the session closed. Add `@EntityGraph` to the repository method |
+| **StackOverflowError**                               | missing `@ToString.Exclude` / `@EqualsAndHashCode.Exclude` on a list |
+| **No default constructor for entity**                | missing `@NoArgsConstructor` |
+| **No property 'x' found for type 'Team'**            | typo in a repository method name |
+| **violates foreign key constraint**                  | deleting something other rows still point to |
+| **column ... does not exist**                        | you added an `int` field to a table with data. Use `Integer` |
+| change isn't saved, but there's no error             | you changed the `mappedBy` list instead of `player.setTeam(...)` |
+| new `DataHolder` data doesn't show up                | the table already has rows (rule 3 at the top) |
+| **400 Bad Request**                                  | required `@RequestParam` missing, or text sent to a `Long` |
+| **405 Method Not Allowed**                           | form says GET but the controller has `@PostMapping` (or the reverse) |
+| **500 "template might not exist"**                   | returned name ≠ file name in `templates/` |
+| design doesn't update                                | browser cache: `Ctrl+Shift+R` |
+
+---
+
+## 11. Questions they may ask
+
+- **What's the difference between JPA, Hibernate and Spring Data JPA?** JPA is the specification (the annotations), Hibernate implements it and writes the SQL, and Spring Data JPA generates the repositories.
+- **What does `mappedBy` mean?** "The relationship is stored on the other side, in that field." The `player` table has `team_id`, and the `team` table has nothing about players.
+- **Why `@Transactional` on `deleteById`?** It frees the players and deletes the team. Either both happen or neither does.
+- **Why does JPA need a constructor without arguments?** It creates an empty object first, then fills in the fields from the row.
+- **What does `ddl-auto` do?** `update` changes the tables to match the entities and keeps the data. `create-drop` creates them on start and deletes them on stop.
+- **What does `@EntityGraph` do here?** It loads players and league together with the team. `@OneToMany` is lazy, and the servlets read the list after the session is closed.
+- **Why two profiles?** The same code runs on H2 (`dev`) or Postgres (`prod`) by changing one word.
+
+---
+
+## 12. More things they could give
+
+**Like button / counter**: `private Integer likes;` on `Team`. Old teams have `null`, so check for it. Call it from `@PostMapping("/teams/like/{id}")`, with a form like the Delete one.
+```java
+@Transactional
+public void like(Long id) {
+    Team team = findById(id);
+    team.setLikes(team.getLikes() == null ? 1 : team.getLikes() + 1);
+    teamRepository.save(team);
+}
+```
+
+**Add a player**: copy the `team-form` page and the `saveTeam` method. In `PlayerServiceImpl`:
+```java
+public Player create(String firstName, String lastName, String position, Integer jerseyNumber) {
+    if (jerseyNumber == null || jerseyNumber < 0 || jerseyNumber > 99) {
+        throw new IllegalArgumentException("Jersey number must be between 0 and 99");
+    }
+    return playerRepository.save(new Player(firstName, lastName, position, jerseyNumber));
+}
+```
+
+**Delete a player**: `playerRepository.deleteById(playerId);`. Nothing has to be freed first, because the player holds the `team_id`.
+
+**League and name filter together**: put both inputs in one form. An empty text matches every name.
+```java
+String text = search == null ? "" : search;
+return leagueId == null
+        ? teamRepository.findAllByNameContainingIgnoreCase(text)
+        : teamRepository.findAllByLeague_IdAndNameContainingIgnoreCase(leagueId, text);
+```
+
+**Team captain**: on `Team`. Without the two `Exclude` lines you get a `StackOverflowError`. Check that the player is in the team, and set the captain to `null` before removing, transferring or deleting that player.
+```java
+@OneToOne
+@ToString.Exclude
+@EqualsAndHashCode.Exclude
+private Player captain;
+```
+
+**Games between teams**: an entity with two relationships to `Team`. Call it `Game`, because `match` is a reserved word in some databases. Don't allow a team to play itself, and delete its games before deleting the team.
+```java
+@ManyToOne
+private Team homeTeam;
+@ManyToOne
+private Team awayTeam;
+
+// GameRepository: all games of one team, pass the same id twice
+List<Game> findAllByHomeTeam_IdOrAwayTeam_Id(Long homeTeamId, Long awayTeamId);
+```
+
+**Pages (3 teams per page)**: `page` starts from 0. Use `.getContent()` for the teams and `.getTotalPages()` for the links.
+```java
+Page<Team> result = teamRepository.findAll(PageRequest.of(page, 3, Sort.by("name")));
+```
+
+**Date field**: `private LocalDate foundedOn;`
+```java
+@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate foundedOn
+```
+```html
+<input type="date" name="foundedOn" th:value="${team?.foundedOn}">
+```
+
+**Fixed choices (enum)**: always `STRING`, otherwise the database stores numbers. Send `Conference.values()` to the template for the `<select>`.
+```java
+@Enumerated(EnumType.STRING)
+private Conference conference;
+```

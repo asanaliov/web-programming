@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 @Controller
 public class TeamController {
@@ -29,8 +30,13 @@ public class TeamController {
     }
 
     @GetMapping("/teams")
-    public String getTeamsPage(@RequestParam(required = false) String errorMessage, Model model) {
-        model.addAttribute("teams", teamService.listTeams());
+    public String getTeamsPage(@RequestParam(required = false) String errorMessage,
+                               @RequestParam(required = false) Long leagueId,
+                               Model model) {
+        List<Team> teams = leagueId == null ? teamService.listTeams() : teamService.findAllByLeague(leagueId);
+        model.addAttribute("teams", teams);
+        model.addAttribute("leagues", leagueService.listLeagues());
+        model.addAttribute("selectedLeagueId", leagueId);
         model.addAttribute("errorMessage", errorMessage);
         return "listTeams";
     }
