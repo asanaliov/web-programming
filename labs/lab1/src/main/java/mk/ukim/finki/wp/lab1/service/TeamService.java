@@ -6,8 +6,9 @@ import java.util.List;
 
 public interface TeamService {
     List<Team> listTeams();
+    List<Team> findAllByLeague(Long leagueId);
     Team findById(Long id);
-    Team addPlayerToTeam(Long teamId, String playerId);
+    Team addPlayerToTeam(Long teamId, Long playerId);
     Team create(String name, String city, Long leagueId);
     Team update(Long id, String name, String city, Long leagueId);
     void deleteById(Long id);

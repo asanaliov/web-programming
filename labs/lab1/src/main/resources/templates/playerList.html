@@ -1,75 +1,54 @@
-﻿<!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Add Player to Team</title>
-    <style type="text/css">
-        body {
-            width: 800px;
-            margin: auto;
-            font-family: Arial, sans-serif;
-        }
-        table {
-            width: 100%;
-            margin-top: 20px;
-            border-collapse: collapse;
-        }
-        table, td, th {
-            border: 1px solid black;
-            padding: 10px;
-        }
-        section {
-            float: left;
-            margin: 0 1.5%;
-            width: 63%;
-        }
-        aside {
-            float: right;
-            margin: 0 1.5%;
-            width: 30%;
-        }
-        .error {
-            color: red;
-        }
-    </style>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
 <header>
     <h1>Select the Player to add to the Team</h1>
 </header>
 <p class="error" th:if="${errorMessage != null}" th:text="${errorMessage}"></p>
-<section>
-    <h2>Select player:</h2>
-    <form action="/teamDetails" method="POST">
-        <input type="hidden" name="teamId" th:value="${team.id}">
-        <div th:each="p : ${players}">
-            <input type="radio" name="playerId" th:value="${p.playerId}">
-            <span th:text="${p.firstName} + ' ' + ${p.lastName} + ' (#' + ${p.jerseyNumber} + ', ' + ${p.position} + ')'"></span>
-            <br/>
-        </div>
-        <br/>
-        <input type="submit" value="Add player">
-    </form>
-</section>
-<aside>
-    <table>
-        <tr>
-            <td><b>Team ID</b></td>
-            <td th:text="${team.id}"></td>
-        </tr>
-        <tr>
-            <td><b>Team Name</b></td>
-            <td th:text="${team.name}"></td>
-        </tr>
-        <tr>
-            <td><b>City</b></td>
-            <td th:text="${team.city}"></td>
-        </tr>
-        <tr>
-            <td><b>League</b></td>
-            <td th:text="${team.league?.name}"></td>
-        </tr>
-    </table>
-</aside>
+<main class="columns">
+    <section>
+        <h2>Select player:</h2>
+        <form action="/teamDetails" method="POST">
+            <input type="hidden" name="teamId" th:value="${team.id}">
+            <div class="options">
+                <label class="option" th:each="p : ${players}">
+                    <input type="radio" name="playerId" th:value="${p.playerId}">
+                    <span class="jersey" th:text="${p.jerseyNumber}"></span>
+                    <span>
+                        <b th:text="${p.firstName} + ' ' + ${p.lastName}"></b>
+                        <small th:text="${p.position}"></small>
+                    </span>
+                </label>
+            </div>
+            <input type="submit" value="Add player">
+        </form>
+    </section>
+    <aside>
+        <table>
+            <tr>
+                <td><b>Team ID</b></td>
+                <td th:text="${team.id}"></td>
+            </tr>
+            <tr>
+                <td><b>Team Name</b></td>
+                <td th:text="${team.name}"></td>
+            </tr>
+            <tr>
+                <td><b>City</b></td>
+                <td th:text="${team.city}"></td>
+            </tr>
+            <tr>
+                <td><b>League</b></td>
+                <td th:text="${team.league?.name}"></td>
+            </tr>
+        </table>
+    </aside>
+</main>
 </body>
 </html>

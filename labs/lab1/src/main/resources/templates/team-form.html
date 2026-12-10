@@ -1,29 +1,17 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${team} ? 'Edit Team' : 'Add Team'"></title>
-    <style type="text/css">
-        body {
-            width: 800px;
-            margin: auto;
-            font-family: Arial, sans-serif;
-        }
-        h1 {
-            color: #333;
-        }
-        label {
-            display: block;
-            margin-top: 10px;
-        }
-    </style>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
 <header>
     <h1 th:text="${team} ? 'Edit Team' : 'Add New Team'"></h1>
 </header>
 <main>
-    <form method="POST" th:action="${team} ? @{/teams/edit/{id}(id=${team.id})} : @{/teams/add}">
+    <form class="team-form" method="POST" th:action="${team} ? @{/teams/edit/{id}(id=${team.id})} : @{/teams/add}">
         <label for="name">Name</label>
         <input type="text" id="name" name="name" th:value="${team?.name}">
 
@@ -37,9 +25,11 @@
                     th:text="${l.name}"
                     th:selected="${team?.league?.id == l.id}"></option>
         </select>
-        <br><br>
-        <input type="submit" value="Submit">
-        <a href="/teams">Back</a>
+
+        <div class="buttons">
+            <input type="submit" value="Submit">
+            <a href="/teams">Back</a>
+        </div>
     </form>
 </main>
 </body>

@@ -66,7 +66,7 @@ public class TeamDetailsServlet extends HttpServlet {
             if (playerId == null || playerId.isBlank()) {
                 throw new IllegalArgumentException("Please select a player");
             }
-            teamService.addPlayerToTeam(Long.parseLong(teamIdParam), playerId);
+            teamService.addPlayerToTeam(Long.parseLong(teamIdParam), Long.parseLong(playerId));
             resp.sendRedirect("/servlet/teamDetails?teamId=" + teamIdParam);
         } catch (IllegalArgumentException e) {
             String message = URLEncoder.encode(e.getMessage(), StandardCharsets.UTF_8);

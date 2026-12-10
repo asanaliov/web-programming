@@ -8,6 +8,7 @@ import mk.ukim.finki.wp.lab1.repository.PlayerRepository;
 import mk.ukim.finki.wp.lab1.repository.TeamRepository;
 import mk.ukim.finki.wp.lab1.service.TeamService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,25 +31,27 @@ public class TeamServiceImpl implements TeamService {
     }
 
     @Override
+    public List<Team> findAllByLeague(Long leagueId) {
+        return teamRepository.findAllByLeague_Id(leagueId);
+    }
+
+    @Override
     public Team findById(Long id) {
         return teamRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Team not found"));
     }
 
     @Override
-    public Team addPlayerToTeam(Long teamId, String playerId) {
-        if (playerId == null || playerId.isBlank()) {
+    @Transactional
+    public Team addPlayerToTeam(Long teamId, Long playerId) {
+        if (playerId == null) {
             throw new IllegalArgumentException("Please select a player");
         }
         Team team = findById(teamId);
         Player player = playerRepository.findByPlayerId(playerId).orElseThrow(() -> new IllegalArgumentException("Player not found"));
 
-        teamRepository.findAll().stream()
-                .filter(t -> t.getPlayers().stream()
-                        .anyMatch(p -> p.getPlayerId().equals(playerId)))
-                .findFirst()
-                .ifPresent(t -> {
-                    throw new IllegalArgumentException("Player already plays for " + t.getName());
-                });
+        if (player.getTeam() != null) {
+            throw new IllegalArgumentException("Player already plays for " + player.getTeam().getName());
+        }
         boolean jerseyTaken = team.getPlayers().stream()
                 .anyMatch(p -> p.getJerseyNumber() == player.getJerseyNumber());
 
@@ -56,7 +59,9 @@ public class TeamServiceImpl implements TeamService {
             throw new IllegalArgumentException("Jersey number " + player.getJerseyNumber() + " is already taken in this team");
         }
 
+        player.setTeam(team);
         team.getPlayers().add(player);
+        playerRepository.save(player);
         return teamRepository.save(team);
     }
 
@@ -77,8 +82,13 @@ public class TeamServiceImpl implements TeamService {
     }
 
     @Override
+    @Transactional
     public void deleteById(Long id) {
-        teamRepository.deleteById(id);
+        teamRepository.findById(id).ifPresent(team -> {
+            team.getPlayers().forEach(player -> player.setTeam(null));
+            playerRepository.saveAll(team.getPlayers());
+            teamRepository.delete(team);
+        });
     }
 
     private League validate(String name, String city, Long leagueId) {
