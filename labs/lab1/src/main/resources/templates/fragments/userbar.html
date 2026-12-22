@@ -1,0 +1,20 @@
+<nav th:fragment="userbar" class="userbar" xmlns:th="http://www.thymeleaf.org"
+     xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+    <a th:href="@{/teams}">Teams</a>
+    <span class="spacer"></span>
+
+    <a sec:authorize="isAnonymous()" th:href="@{/login}">Login</a>
+
+    <th:block sec:authorize="isAuthenticated()">
+        <span>
+            Logged in: <b sec:authentication="name"></b>
+            (<span sec:authorize="hasRole('ADMIN')">ADMIN</span><span sec:authorize="hasRole('MANAGER')">MANAGER</span><span sec:authorize="hasRole('USER')">USER</span>)
+        </span>
+        <a sec:authorize="hasRole('USER')" th:href="@{/favorites}">Favorites</a>
+        <a sec:authorize="hasRole('MANAGER')" th:href="@{/my-league}">My league</a>
+        <!-- Logout must be a POST because CSRF is on; th:action adds the _csrf token -->
+        <form th:action="@{/logout}" method="post">
+            <input type="submit" value="Logout">
+        </form>
+    </th:block>
+</nav>

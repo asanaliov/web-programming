@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My League</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/userbar :: userbar}"></nav>
+<header>
+    <h1 th:text="${league.name}"></h1>
+</header>
+<main>
+    <p><b>Country:</b> <span th:text="${league.country}"></span></p>
+
+    <h2>Teams in my league:</h2>
+    <p th:if="${#lists.isEmpty(teams)}">There are no teams in this league yet.</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(teams)}">
+        <table class="teams">
+            <tr>
+                <th>Name</th>
+                <th>City</th>
+                <th>Players</th>
+                <th>Fans</th>
+                <th>Actions</th>
+            </tr>
+            <tr th:each="t : ${teams}">
+                <td th:text="${t.name}"></td>
+                <td th:text="${t.city}"></td>
+                <td th:text="${t.players.size()}"></td>
+                <td th:text="${fanCounts[t.id]}"></td>
+                <td class="actions">
+                    <a th:href="@{/teams/team-form/{id}(id=${t.id})}">Edit</a>
+                    <a th:href="@{/players(teamId=${t.id})}">Add player</a>
+                    <a th:href="@{/my-league/teams/{id}/fans(id=${t.id})}">Fans</a>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <p><a class="button" href="/teams/team-form">Add new team</a></p>
+</main>
+</body>
+</html>

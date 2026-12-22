@@ -26,9 +26,9 @@ public class DataHolder {
     @PostConstruct
     public void init(){
         if (leagueRepository.count() == 0) {
-            leagueRepository.save(new League("NBA", "USA", "National Basketball Association"));
-            leagueRepository.save(new League("EuroLeague", "Europe", "Top-tier European club competition"));
-            leagueRepository.save(new League("ABA League", "Balkans", "Adriatic Basketball Association"));
+            leagueRepository.save(new League("NBA", "USA", "National Basketball Association", "phil.jackson"));
+            leagueRepository.save(new League("EuroLeague", "Europe", "Top-tier European club competition", "zeljko.obradovic"));
+            leagueRepository.save(new League("ABA League", "Balkans", "Adriatic Basketball Association", "dusko.vujosevic"));
         }
 
         if (teamRepository.count() == 0) {
@@ -41,6 +41,17 @@ public class DataHolder {
             teamRepository.save(new Team("Golden State Warriors", "San Francisco", new ArrayList<>(), nba));
             teamRepository.save(new Team("Boston Celtics", "Boston", new ArrayList<>(), nba));
             teamRepository.save(new Team("Dallas Mavericks", "Dallas", new ArrayList<>(), nba));
+        }
+
+        for(League league : leagueRepository.findAll()){
+            if (league.getName().equals("NBA")){
+                league.setManagerUsername("phil.jackson");
+            } else if(league.getName().equals("EuroLeague")){
+                league.setManagerUsername("zeljko.obradovic");
+            } else if (league.getName().equals("ABA League")) {
+                league.setManagerUsername("dusko.vujosevic");
+            }
+            leagueRepository.save(league);
         }
 
         if (playerRepository.count() == 0) {

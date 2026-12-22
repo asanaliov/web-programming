@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +8,7 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
+<nav th:replace="~{fragments/userbar :: userbar}"></nav>
 <header>
     <h1 th:text="'Team: ' + ${team.name}"></h1>
 </header>
@@ -27,7 +29,8 @@
     </ul>
     <p th:if="${#lists.isEmpty(team.players)}">No players yet</p>
     <p class="buttons">
-        <a class="button" th:href="@{/players(teamId=${team.id})}">Add another player</a>
+        <a class="button" sec:authorize="hasAnyRole('ADMIN', 'MANAGER')"
+           th:href="@{/players(teamId=${team.id})}">Add another player</a>
         <a href="/teams">Back to teams</a>
     </p>
 </main>

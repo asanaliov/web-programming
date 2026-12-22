@@ -106,6 +106,7 @@ input[type="submit"].delete:hover {
 }
 
 input[type="text"],
+input[type="password"],
 input[type="number"],
 select {
     padding: 9px 12px;
@@ -252,6 +253,7 @@ th {
 }
 
 .team-form input[type="text"],
+.team-form input[type="password"],
 .team-form input[type="number"],
 .team-form select {
     width: 100%;
@@ -288,4 +290,43 @@ th {
     .columns {
         grid-template-columns: 1fr;
     }
+}
+
+/* Top bar with the logged-in user and logout */
+.userbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    padding: 10px max(24px, calc((100% - 960px) / 2));
+    background: var(--ink);
+    color: #fff;
+}
+
+.userbar a {
+    color: #fff;
+}
+
+.userbar .spacer {
+    flex: 1;
+}
+
+.userbar form {
+    margin: 0;
+}
+
+.userbar input[type="submit"] {
+    padding: 4px 14px;
+    background: none;
+    border-color: #fff;
+}
+
+.info {
+    width: calc(100% - 48px);
+    max-width: 960px;
+    margin: 24px auto 0;
+    padding: 12px 16px;
+    background: var(--paint-light);
+    border-left: 5px solid var(--paint);
+    font-weight: 600;
 }

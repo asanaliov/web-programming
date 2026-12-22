@@ -3,6 +3,7 @@ package mk.ukim.finki.wp.lab1.service.impl;
 import mk.ukim.finki.wp.lab1.model.League;
 import mk.ukim.finki.wp.lab1.model.Player;
 import mk.ukim.finki.wp.lab1.model.Team;
+import mk.ukim.finki.wp.lab1.repository.FavoriteTeamRepository;
 import mk.ukim.finki.wp.lab1.repository.LeagueRepository;
 import mk.ukim.finki.wp.lab1.repository.PlayerRepository;
 import mk.ukim.finki.wp.lab1.repository.TeamRepository;
@@ -18,11 +19,13 @@ public class TeamServiceImpl implements TeamService {
     private final TeamRepository teamRepository;
     private final PlayerRepository playerRepository;
     private final LeagueRepository leagueRepository;
+    private final FavoriteTeamRepository favoriteTeamRepository;
 
-    public TeamServiceImpl(TeamRepository teamRepository, PlayerRepository playerRepository, LeagueRepository leagueRepository) {
+    public TeamServiceImpl(TeamRepository teamRepository, PlayerRepository playerRepository, LeagueRepository leagueRepository, FavoriteTeamRepository favoriteTeamRepository) {
         this.teamRepository = teamRepository;
         this.playerRepository = playerRepository;
         this.leagueRepository = leagueRepository;
+        this.favoriteTeamRepository = favoriteTeamRepository;
     }
 
     @Override
@@ -87,6 +90,7 @@ public class TeamServiceImpl implements TeamService {
         teamRepository.findById(id).ifPresent(team -> {
             team.getPlayers().forEach(player -> player.setTeam(null));
             playerRepository.saveAll(team.getPlayers());
+            favoriteTeamRepository.deleteAll(favoriteTeamRepository.findAllByTeam_Id(id));
             teamRepository.delete(team);
         });
     }
@@ -96,12 +100,30 @@ public class TeamServiceImpl implements TeamService {
         return teamRepository.findAllByCityContainingIgnoreCaseAndNameContainingIgnoreCase(city, name);
     }
 
+    @Override
+    public List<Team> findAllByLeagueManager(String managerUsername) {
+        return teamRepository.findAllByLeague_ManagerUsername(managerUsername);
+    }
+
+    @Override
+    public boolean canEdit(Long teamId, String username, boolean isAdmin) {
+        if (isAdmin) {
+            return true;
+        }
+        Team team = findById(teamId);
+        return username != null && team.getLeague() != null
+                && username.equals(team.getLeague().getManagerUsername());
+    }
+
     private League validate(String name, String city, Long leagueId) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Name must not be empty");
         }
         if (city == null || city.isBlank()) {
             throw new IllegalArgumentException("City must not be empty");
+        }
+        if (leagueId == null) {
+            throw new IllegalArgumentException("Please select a league");
         }
         return leagueRepository.findById(leagueId).orElseThrow(() -> new IllegalArgumentException("League not found"));
     }

@@ -22,4 +22,7 @@ public interface TeamRepository extends JpaRepository<Team, Long> {
     @EntityGraph(attributePaths = {"players", "league"})
     List<Team> findAllByCityContainingIgnoreCaseAndNameContainingIgnoreCase(String city, String name);
 
+    @EntityGraph(attributePaths = {"players", "league"})
+    List<Team> findAllByLeague_ManagerUsername(String managerUsername);
+
 }

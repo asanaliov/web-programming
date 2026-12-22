@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Team Fans</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/userbar :: userbar}"></nav>
+<header>
+    <h1 th:text="'Fans of ' + ${team.name}"></h1>
+</header>
+<main>
+    <p th:if="${#lists.isEmpty(fans)}">Nobody has this team in their favorites yet.</p>
+    <ul th:unless="${#lists.isEmpty(fans)}">
+        <li th:each="fan : ${fans}" th:text="${fan}"></li>
+    </ul>
+    <p><a href="/my-league">Back to my league</a></p>
+</main>
+</body>
+</html>

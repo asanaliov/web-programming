@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +8,7 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
+<nav th:replace="~{fragments/userbar :: userbar}"></nav>
 <header>
     <h1>Welcome to the Team Manager</h1>
 </header>
@@ -47,16 +49,35 @@
                 <td th:text="${t.league?.name}"></td>
                 <td th:text="${t.players.size()}"></td>
                 <td class="actions">
-                    <a th:href="@{/teams/team-form/{id}(id=${t.id})}">Edit</a>
-                    <form th:action="@{/teams/delete/{id}(id=${t.id})}" method="POST">
+                    <!-- ADMIN can edit every team -->
+                    <a sec:authorize="hasRole('ADMIN')"
+                       th:href="@{/teams/team-form/{id}(id=${t.id})}">Edit</a>
+                    <!-- MANAGER only teams from their own league -->
+                    <th:block sec:authorize="hasRole('MANAGER')">
+                        <a th:if="${t.league?.managerUsername == currentUsername}"
+                           th:href="@{/teams/team-form/{id}(id=${t.id})}">Edit</a>
+                    </th:block>
+                    <form sec:authorize="hasRole('ADMIN')"
+                          th:action="@{/teams/delete/{id}(id=${t.id})}" method="POST">
                         <input class="delete" type="submit" value="Delete">
+                    </form>
+                    <!-- Anonymous and USER get a details link instead of the choose-a-team form -->
+                    <a sec:authorize="!hasAnyRole('ADMIN', 'MANAGER')"
+                       th:href="@{/teamDetails(teamId=${t.id})}">Details</a>
+                    <form sec:authorize="hasRole('USER')"
+                          th:action="@{/favorites/add}" method="POST">
+                        <input type="hidden" name="teamId" th:value="${t.id}">
+                        <input type="submit" value="Add to favorites">
                     </form>
                 </td>
             </tr>
         </table>
     </div>
-    <p><a class="button" href="/teams/team-form">Add new team</a></p>
+    <p sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
+        <a class="button" href="/teams/team-form">Add new team</a>
+    </p>
 
+    <th:block sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
     <h2>Choose a team:</h2>
     <form action="/players" method="GET">
         <div class="options">
@@ -70,6 +91,7 @@
         </div>
         <input type="submit" value="Submit">
     </form>
+    </th:block>
 </main>
 </body>
 </html>
