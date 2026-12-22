@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface LeagueService {
     List<League> listLeagues();
+    League findByManagerUsername(String managerUsername);
 }

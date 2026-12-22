@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Favorite Teams</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/userbar :: userbar}"></nav>
+<header>
+    <h1>My favorite teams</h1>
+</header>
+<p class="error" th:if="${errorMessage != null}" th:text="${errorMessage}"></p>
+<main>
+    <p th:if="${#lists.isEmpty(favorites)}">You don't have any favorite teams yet.</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(favorites)}">
+        <table class="teams">
+            <tr>
+                <th>Name</th>
+                <th>City</th>
+                <th>League</th>
+                <th>Players</th>
+                <th>Actions</th>
+            </tr>
+            <tr th:each="f : ${favorites}">
+                <td th:text="${f.team.name}"></td>
+                <td th:text="${f.team.city}"></td>
+                <td th:text="${f.team.league?.name}"></td>
+                <td th:text="${f.team.players.size()}"></td>
+                <td class="actions">
+                    <form th:action="@{/favorites/{id}/remove(id=${f.id})}" method="POST">
+                        <input class="delete" type="submit" value="Remove">
+                    </form>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <p><a href="/teams">Back to teams</a></p>
+</main>
+</body>
+</html>

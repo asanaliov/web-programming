@@ -7,6 +7,7 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
+<nav th:replace="~{fragments/userbar :: userbar}"></nav>
 <header>
     <h1 th:text="${team} ? 'Edit Team' : 'Add New Team'"></h1>
 </header>
@@ -18,13 +19,21 @@
         <label for="city">City</label>
         <input type="text" id="city" name="city" th:value="${team?.city}">
 
-        <label for="leagueId">League</label>
-        <select id="leagueId" name="leagueId">
-            <option th:each="l : ${leagues}"
-                    th:value="${l.id}"
-                    th:text="${l.name}"
-                    th:selected="${team?.league?.id == l.id}"></option>
-        </select>
+        <!-- MANAGER: only their own league, the server sets it anyway -->
+        <th:block th:if="${managerLeague != null}">
+            <label>League</label>
+            <p th:text="${managerLeague.name}"></p>
+        </th:block>
+        <!-- ADMIN: picks from all leagues -->
+        <th:block th:if="${managerLeague == null}">
+            <label for="leagueId">League</label>
+            <select id="leagueId" name="leagueId">
+                <option th:each="l : ${leagues}"
+                        th:value="${l.id}"
+                        th:text="${l.name}"
+                        th:selected="${team?.league?.id == l.id}"></option>
+            </select>
+        </th:block>
 
         <div class="buttons">
             <input type="submit" value="Submit">

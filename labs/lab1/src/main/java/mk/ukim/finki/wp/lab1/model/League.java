@@ -21,6 +21,8 @@ public class League {
     private String name;
     private String country;
     private String description;
+    @Column(unique = true)
+    private String managerUsername;
     @OneToMany(mappedBy = "league")
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
@@ -30,6 +32,14 @@ public class League {
         this.name = name;
         this.country = country;
         this.description = description;
+        this.teams = new ArrayList<>();
+    }
+
+    public League(String name, String country, String description, String managerUsername) {
+        this.name = name;
+        this.country = country;
+        this.description = description;
+        this.managerUsername = managerUsername;
         this.teams = new ArrayList<>();
     }
 }

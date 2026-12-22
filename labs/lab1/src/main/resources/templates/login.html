@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/userbar :: userbar}"></nav>
+<header>
+    <h1>Login</h1>
+</header>
+<p class="error" th:if="${param.error}">Wrong username or password.</p>
+<p class="info" th:if="${param.logout}">You have been logged out.</p>
+<main>
+    <form class="team-form" th:action="@{/login}" method="post">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" required autofocus>
+
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required>
+
+        <div class="buttons">
+            <input type="submit" value="Login">
+            <a href="/teams">Back to teams</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>
