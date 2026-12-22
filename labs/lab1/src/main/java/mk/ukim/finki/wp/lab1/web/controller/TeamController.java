@@ -32,8 +32,12 @@ public class TeamController {
     @GetMapping("/teams")
     public String getTeamsPage(@RequestParam(required = false) String errorMessage,
                                @RequestParam(required = false) Long leagueId,
+                               @RequestParam(required = false) String name,
+                               @RequestParam(required = false) String city,
                                Model model) {
-        List<Team> teams = leagueId == null ? teamService.listTeams() : teamService.findAllByLeague(leagueId);
+        List<Team> teams = leagueId != null
+                ? teamService.findAllByLeague(leagueId)
+                : teamService.findAllByCityAndName(city, name);
         model.addAttribute("teams", teams);
         model.addAttribute("leagues", leagueService.listLeagues());
         model.addAttribute("selectedLeagueId", leagueId);

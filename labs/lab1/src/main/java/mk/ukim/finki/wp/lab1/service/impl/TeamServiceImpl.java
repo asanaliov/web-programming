@@ -91,6 +91,11 @@ public class TeamServiceImpl implements TeamService {
         });
     }
 
+    @Override
+    public List<Team> findAllByCityAndName(String city, String name) {
+        return teamRepository.findAllByCityContainingIgnoreCaseAndNameContainingIgnoreCase(city, name);
+    }
+
     private League validate(String name, String city, Long leagueId) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Name must not be empty");
