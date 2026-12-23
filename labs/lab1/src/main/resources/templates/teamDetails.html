@@ -29,7 +29,7 @@
     </ul>
     <p th:if="${#lists.isEmpty(team.players)}">No players yet</p>
     <p class="buttons">
-        <a class="button" sec:authorize="hasAnyRole('ADMIN', 'MANAGER')"
+        <a class="button" sec:authorize="hasAnyRole('ADMIN', 'MANAGER', 'MAINTAINER')"
            th:href="@{/players(teamId=${team.id})}">Add another player</a>
         <a href="/teams">Back to teams</a>
     </p>

@@ -8,7 +8,7 @@
     <th:block sec:authorize="isAuthenticated()">
         <span>
             Logged in: <b sec:authentication="name"></b>
-            (<span sec:authorize="hasRole('ADMIN')">ADMIN</span><span sec:authorize="hasRole('MANAGER')">MANAGER</span><span sec:authorize="hasRole('USER')">USER</span>)
+            (<span sec:authorize="hasRole('ADMIN')">ADMIN</span><span sec:authorize="hasRole('MANAGER')">MANAGER</span><span sec:authorize="hasRole('USER')">USER</span><span sec:authorize="hasRole('MAINTAINER')">MAINTAINER</span>)
         </span>
         <a sec:authorize="hasRole('USER')" th:href="@{/favorites}">Favorites</a>
         <a sec:authorize="hasRole('MANAGER')" th:href="@{/my-league}">My league</a>
