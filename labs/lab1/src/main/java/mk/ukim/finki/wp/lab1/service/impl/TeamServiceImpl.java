@@ -1,5 +1,6 @@
 package mk.ukim.finki.wp.lab1.service.impl;
 
+import jakarta.servlet.http.HttpServletRequest;
 import mk.ukim.finki.wp.lab1.model.League;
 import mk.ukim.finki.wp.lab1.model.Player;
 import mk.ukim.finki.wp.lab1.model.Team;
@@ -106,15 +107,15 @@ public class TeamServiceImpl implements TeamService {
     }
 
     @Override
-    public boolean canEdit(Long teamId, String username, boolean isAdmin) {
-        if (isAdmin) {
+    public boolean canEdit(Long teamId, HttpServletRequest request) {
+        if (request.isUserInRole("ADMIN") || request.isUserInRole("MAINTAINER")) {
             return true;
         }
+        String username = request.getRemoteUser();
         Team team = findById(teamId);
         return username != null && team.getLeague() != null
                 && username.equals(team.getLeague().getManagerUsername());
     }
-
     private League validate(String name, String city, Long leagueId) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Name must not be empty");

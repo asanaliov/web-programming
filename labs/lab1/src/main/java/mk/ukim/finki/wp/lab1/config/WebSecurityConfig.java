@@ -61,8 +61,13 @@ public class WebSecurityConfig {
                 .password(this.passwordEncoder.encode("user2"))
                 .roles("USER")
                 .build();
+        UserDetails maintainer = User.builder()
+                .username("maintainer")
+                .password(this.passwordEncoder.encode("maintainer"))
+                .roles("MAINTAINER")
+                .build();
 
-        return new InMemoryUserDetailsManager(admin, philJackson, zeljkoObradovic, duskoVujosevic, user1, user2);
+        return new InMemoryUserDetailsManager(admin, philJackson, zeljkoObradovic, duskoVujosevic, user1, user2, maintainer);
     }
 
     @Bean
@@ -75,13 +80,13 @@ public class WebSecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/", "/login", "/error", "/access-denied", "/css/**", "/images/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/teams", "/teamDetails").permitAll()
-                        .requestMatchers("/teams/team-form", "/teams/add").hasAnyRole("ADMIN", "MANAGER")
-                        .requestMatchers("/teams/team-form/{id}", "/teams/edit/{id}", "/players").hasAnyRole("ADMIN", "MANAGER")
-                        .requestMatchers(HttpMethod.POST, "/teamDetails").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers("/teams/team-form", "/teams/add").hasAnyRole("ADMIN", "MANAGER", "MAINTAINER")
+                        .requestMatchers("/teams/team-form/{id}", "/teams/edit/{id}", "/players").hasAnyRole("ADMIN", "MANAGER", "MAINTAINER")
+                        .requestMatchers(HttpMethod.POST, "/teamDetails").hasAnyRole("ADMIN", "MANAGER", "MAINTAINER")
                         .requestMatchers("/teams/delete/{id}").hasRole("ADMIN")
                         .requestMatchers("/favorites/**").hasRole("USER")
                         .requestMatchers("/my-league/**").hasRole("MANAGER")
-                        .requestMatchers("/h2/**", "/servlet/**").hasRole("ADMIN")
+                        .requestMatchers("/h2/**", "/servlet/**").hasAnyRole("ADMIN", "MAINTAINER")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form

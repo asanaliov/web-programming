@@ -61,7 +61,7 @@ public class TeamController {
         Team team;
         try {
             team = teamService.findById(id);
-            if (!teamService.canEdit(id, request.getRemoteUser(), request.isUserInRole("ADMIN"))) {
+            if (!teamService.canEdit(id, request)) {
                 throw new AccessDeniedException("You can only edit teams from your league");
             }
         } catch (IllegalArgumentException e) {
@@ -92,7 +92,7 @@ public class TeamController {
                            @RequestParam(required = false) Long leagueId,
                            HttpServletRequest request) {
         try {
-            if (!teamService.canEdit(teamId, request.getRemoteUser(), request.isUserInRole("ADMIN"))) {
+            if (!teamService.canEdit(teamId, request)) {
                 throw new AccessDeniedException("You can only edit teams from your league");
             }
             teamService.update(teamId, name, city, resolveLeagueId(leagueId, request));

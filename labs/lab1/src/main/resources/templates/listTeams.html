@@ -49,10 +49,10 @@
                 <td th:text="${t.league?.name}"></td>
                 <td th:text="${t.players.size()}"></td>
                 <td class="actions">
-                    <!-- ADMIN can edit every team -->
-                    <a sec:authorize="hasRole('ADMIN')"
+
+                    <a sec:authorize="hasAnyRole('ADMIN', 'MAINTAINER')"
                        th:href="@{/teams/team-form/{id}(id=${t.id})}">Edit</a>
-                    <!-- MANAGER only teams from their own league -->
+
                     <th:block sec:authorize="hasRole('MANAGER')">
                         <a th:if="${t.league?.managerUsername == currentUsername}"
                            th:href="@{/teams/team-form/{id}(id=${t.id})}">Edit</a>
@@ -61,8 +61,8 @@
                           th:action="@{/teams/delete/{id}(id=${t.id})}" method="POST">
                         <input class="delete" type="submit" value="Delete">
                     </form>
-                    <!-- Anonymous and USER get a details link instead of the choose-a-team form -->
-                    <a sec:authorize="!hasAnyRole('ADMIN', 'MANAGER')"
+
+                    <a sec:authorize="!hasAnyRole('ADMIN', 'MANAGER', 'MAINTAINER')"
                        th:href="@{/teamDetails(teamId=${t.id})}">Details</a>
                     <form sec:authorize="hasRole('USER')"
                           th:action="@{/favorites/add}" method="POST">
@@ -73,11 +73,11 @@
             </tr>
         </table>
     </div>
-    <p sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
+    <p sec:authorize="hasAnyRole('ADMIN', 'MANAGER', 'MAINTAINER')">
         <a class="button" href="/teams/team-form">Add new team</a>
     </p>
 
-    <th:block sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
+    <th:block sec:authorize="hasAnyRole('ADMIN', 'MANAGER', 'MAINTAINER')">
     <h2>Choose a team:</h2>
     <form action="/players" method="GET">
         <div class="options">

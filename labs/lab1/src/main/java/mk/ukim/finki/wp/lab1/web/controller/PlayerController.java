@@ -34,7 +34,7 @@ public class PlayerController {
         } catch (IllegalArgumentException e) {
             return "redirect:/teams";
         }
-        if (!teamService.canEdit(teamId, request.getRemoteUser(), request.isUserInRole("ADMIN"))) {
+        if (!teamService.canEdit(teamId, request)) {
             throw new AccessDeniedException("You can only add players to teams from your league");
         }
         model.addAttribute("players", playerService.listPlayers());

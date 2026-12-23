@@ -26,7 +26,7 @@ public class TeamDetailsController {
                                   @RequestParam(required = false) Long playerId,
                                   HttpServletRequest request) {
         try {
-            if (!teamService.canEdit(teamId, request.getRemoteUser(), request.isUserInRole("ADMIN"))) {
+            if (!teamService.canEdit(teamId, request)) {
                 throw new AccessDeniedException("You can only add players to teams from your league");
             }
             teamService.addPlayerToTeam(teamId, playerId);

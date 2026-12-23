@@ -48,7 +48,7 @@ public class LeagueManagerController {
 
     @GetMapping("/teams/{id}/fans")
     public String getFansPage(@PathVariable Long id, HttpServletRequest request, Model model) {
-        if (!teamService.canEdit(id, request.getRemoteUser(), request.isUserInRole("ADMIN"))) {
+        if (!teamService.canEdit(id, request)){
             throw new AccessDeniedException("This team is not in your league");
         }
         List<String> fans = favoriteTeamService.findAllByTeam(id).stream()

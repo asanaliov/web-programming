@@ -1,5 +1,6 @@
 package mk.ukim.finki.wp.lab1.service;
 
+import jakarta.servlet.http.HttpServletRequest;
 import mk.ukim.finki.wp.lab1.model.Team;
 
 import java.util.List;
@@ -15,5 +16,5 @@ public interface TeamService {
     List<Team> findAllByCityAndName(String city, String name);
     List<Team> findAllByLeagueManager(String managerUsername);
     // true if the user is ADMIN, or if the team's league is managed by username
-    boolean canEdit(Long teamId, String username, boolean isAdmin);
+    boolean canEdit(Long teamId, HttpServletRequest request);
 }
